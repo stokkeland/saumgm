@@ -72,7 +72,7 @@ run without `sudo`:
 
 ```sh
 sudo install -d -o "$USER" -g "$USER" /opt/saumgm-acme
-git clone --branch release/v2.0 https://github.com/stokkeland/saumgm.git /opt/saumgm-acme
+git clone --branch release/v2.1 https://github.com/stokkeland/saumgm.git /opt/saumgm-acme
 cd /opt/saumgm-acme
 python3 -m venv backend/.venv
 backend/.venv/bin/pip install --upgrade pip
@@ -170,7 +170,8 @@ Backups use root's socket login by default. For a remote database, put its crede
 `/etc/saumgm/acme-backup.cnf` (mode 600, same format as ubuntu.md step 9). The timer spreads the
 instances' start times over 45 minutes so their dumps don't all run at once.
 
-The daily reminders digest ([ubuntu.md, section 7](ubuntu.md#the-daily-reminders-digest)):
+The reminders digest ([ubuntu.md, section 7](ubuntu.md#the-reminders-digest)); each
+instance has its own weekdays in its Admin → Reminders:
 
 ```sh
 sudo cp /opt/saumgm-acme/deploy/systemd/saumgm-notify@.service \
