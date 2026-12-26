@@ -13,7 +13,8 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Daily reminders digest at 07:00 (server time; catches up after downtime).
+# Reminders digest check every morning at 07:00 (server time; catches up after downtime).
+# `notify` sends only on the weekdays set in Admin -> Reminders (default: every day).
 # Install: sudo cp deploy/systemd/saumgm-notify.* /etc/systemd/system/
 #          sudo systemctl daemon-reload && sudo systemctl enable --now saumgm-notify.timer
 [Unit]

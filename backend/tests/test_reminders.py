@@ -140,6 +140,7 @@ def test_lead_times(owner_client: TestClient, busy: date) -> None:
     settings = ok(owner_client.get("/api/reminders/settings"))
     assert settings | {"app_url": None} == {
         "bill_days": 14, "pay_days": 10, "reconcile_days": 35, "asset_days": 30,
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
         "recipients": [],
         "owners": ["owner@example.com"],
         "app_url": None,
@@ -169,6 +170,51 @@ def test_recipients(owner_client: TestClient) -> None:
     assert ok(owner_client.get("/api/reminders/digest"))["to"] == ["me@x.example", "you@x.example"]
     ok(owner_client.patch("/api/reminders/settings", json={"recipients": []}))
     assert ok(owner_client.get("/api/reminders/digest"))["to"] == ["owner@example.com"]
+
+
+def test_weekdays_setting(owner_client: TestClient) -> None:
+    settings = ok(owner_client.get("/api/reminders/settings"))
+    assert settings["weekdays"] == [0, 1, 2, 3, 4, 5, 6]  # every day unless narrowed
+    saved = ok(owner_client.patch("/api/reminders/settings", json={"weekdays": [4, 0, 4]}))
+    assert saved["weekdays"] == [0, 4]
+    assert (
+        ok(owner_client.patch("/api/reminders/settings", json={"weekdays": []}))["weekdays"] == []
+    )
+    bad = owner_client.patch("/api/reminders/settings", json={"weekdays": [7]})
+    assert bad.status_code == 422
+
+
+def test_notify_only_on_its_weekdays(
+    owner_client: TestClient,
+    db_session: Session,
+    org: Organization,
+    outbox: Outbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    set_sender(owner_client)
+    issued_invoice(owner_client, contact(owner_client, "ACME")["id"], "100", "2020-01-01")
+    weekday = today(owner_client).weekday()
+    other = (weekday + 1) % 7
+    ok(owner_client.patch("/api/reminders/settings", json={"weekdays": [other]}))
+    db_session.refresh(org)
+    options = {"organization_id": org.id}
+
+    printed = notify(db_session, capsys, **options)
+    assert printed.startswith("Test Co: no digest on ") and "nothing sent" in printed
+    assert notify(db_session, capsys, dry_run=True, **options) == printed
+    assert outbox.messages == []
+
+    assert "sent 1 item" in notify(db_session, capsys, any_day=True, **options)
+    ok(owner_client.patch("/api/reminders/settings", json={"weekdays": [weekday, other]}))
+    db_session.refresh(org)
+    assert "sent 1 item" in notify(db_session, capsys, **options)
+    assert len(outbox.messages) == 2
+
+    # No days: only "Send now" sends it.
+    ok(owner_client.patch("/api/reminders/settings", json={"weekdays": []}))
+    db_session.refresh(org)
+    assert "nothing sent" in notify(db_session, capsys, **options)
+    assert ok(owner_client.post("/api/reminders/digest"))["kind"] == "digest"
 
 
 def test_only_owners_change_settings(
@@ -209,7 +255,7 @@ def test_digest(
 
 def notify(db: Session, capsys: pytest.CaptureFixture[str], **options: Any) -> str:
     args = argparse.Namespace(
-        dry_run=False, json=False, always=False, if_idle=None, organization_id=None
+        dry_run=False, json=False, always=False, any_day=False, if_idle=None, organization_id=None
     )
     for key, value in options.items():
         setattr(args, key, value)

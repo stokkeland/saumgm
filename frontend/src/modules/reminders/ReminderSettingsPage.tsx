@@ -15,7 +15,21 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { Alert, Button, Card, Code, Group, Loader, NumberInput, SimpleGrid, Stack, Text, Textarea, Title } from '@mantine/core'
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  Code,
+  Group,
+  Loader,
+  NumberInput,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+  Title,
+} from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { IconMail } from '@tabler/icons-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -26,6 +40,16 @@ import { notifyError, notifySaved } from '../../lib/notify'
 
 type Settings = Schemas['ReminderSettingsOut']
 
+// 0 Monday ... 6 Sunday, as the API (Python's date.weekday()) numbers them.
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const DAY_NAMES = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays']
+
+function schedule(days: number[]): string {
+  if (days.length === 0) return 'never by itself: only with "Send now" below'
+  if (days.length === 7) return 'every day'
+  return `on ${days.map((d) => DAY_NAMES[d]).join(', ')}`
+}
+
 function SettingsForm({ settings }: { settings: Settings }) {
   const queryClient = useQueryClient()
   const form = useForm({
@@ -34,6 +58,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
       pay_days: settings.pay_days,
       reconcile_days: settings.reconcile_days,
       asset_days: settings.asset_days,
+      weekdays: settings.weekdays.map(String),
       recipients: settings.recipients.join('\n'),
     },
   })
@@ -46,6 +71,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
             pay_days: Number(values.pay_days),
             reconcile_days: Number(values.reconcile_days),
             asset_days: Number(values.asset_days),
+            weekdays: values.weekdays.map(Number),
             recipients: values.recipients.split(/[\s,;]+/).filter(Boolean),
           },
         }),
@@ -111,6 +137,17 @@ function SettingsForm({ settings }: { settings: Settings }) {
             minRows={2}
             {...form.getInputProps('recipients')}
           />
+          <Checkbox.Group
+            label="Send the digest on"
+            description={`The server sends it ${schedule(form.values.weekdays.map(Number).sort())}, when something is due. Monday alone makes it weekly.`}
+            {...form.getInputProps('weekdays')}
+          >
+            <Group mt="xs">
+              {WEEKDAYS.map((label, day) => (
+                <Checkbox key={label} value={String(day)} label={label} />
+              ))}
+            </Group>
+          </Checkbox.Group>
           <Group justify="flex-end">
             <Button type="submit" loading={save.isPending} disabled={!form.isDirty()}>
               Save
@@ -172,8 +209,9 @@ function DigestCard({ settings }: { settings: Settings }) {
           </>
         )}
         <Text size="sm" c="dimmed">
-          The server sends it daily with <Code>python -m saumgm notify</Code> (the <Code>saumgm-notify.timer</Code>), and
-          only when something is due. Sent digests are in Admin → Email → Sent messages.
+          The server sends it {schedule(settings.weekdays)}, and only when something is due, with{' '}
+          <Code>python -m saumgm notify</Code> (the <Code>saumgm-notify.timer</Code>, every morning; it skips the days
+          left out above). Sent digests are in Admin → Email → Sent messages.
         </Text>
       </Stack>
     </Card>
@@ -187,7 +225,7 @@ export function ReminderSettingsPage() {
   })
   return (
     <>
-      <PageHeader title="Reminders" subtitle="The to-do list and the daily digest email" />
+      <PageHeader title="Reminders" subtitle="The to-do list and the digest email" />
       {!data ? (
         <Loader size="sm" />
       ) : (

@@ -14,6 +14,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from datetime import date, datetime
+from typing import Annotated
 
 from pydantic import BaseModel, Field
 
@@ -55,6 +56,8 @@ class ReminderSettingsOut(BaseModel):
     pay_days: int
     reconcile_days: int
     asset_days: int
+    # Weekdays the server sends the digest on: 0 Monday ... 6 Sunday; empty: never by itself.
+    weekdays: list[int]
     # Who gets the digest; empty means the owners (listed in `owners`).
     recipients: list[str]
     owners: list[str]
@@ -67,4 +70,5 @@ class ReminderSettingsPatch(BaseModel):
     pay_days: int | None = Field(None, ge=0, le=365)
     reconcile_days: int | None = Field(None, ge=1, le=365)
     asset_days: int | None = Field(None, ge=1, le=365)
+    weekdays: list[Annotated[int, Field(ge=0, le=6)]] | None = None
     recipients: list[str] | None = None

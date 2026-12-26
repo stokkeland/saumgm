@@ -174,8 +174,16 @@ version has run for a few days.
 
 ### 2.1 (in development)
 
-Being built on `main` (version `2.1.0.dev0`). Nothing beyond the usual update steps yet; this
-list grows with every merged pull request.
+Being built on `main` (version `2.1.0.dev0`); this list grows with every merged pull request.
+
+**New settings (`.env`):** none. **Data removed by migrations:** none.
+
+**Changes:**
+
+- The reminders digest can be sent on chosen weekdays instead of every day: Admin → Reminders
+  → "Send the digest on" (Monday alone makes it weekly; no day at all leaves only "Send now").
+  The upgrade keeps every day, as before. The timer still runs every morning and skips the
+  other days, so nothing changes on the server. `notify --any-day` sends on any day.
 
 ### 2.0
 

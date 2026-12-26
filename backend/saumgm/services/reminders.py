@@ -491,6 +491,22 @@ def split_addresses(value: str | None) -> list[str]:
     return [a for a in re.split(r"[\s,;]+", value or "") if a]
 
 
+WEEKDAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def weekdays(org: Organization) -> list[int]:
+    """The days `notify` sends the digest on (0 Monday ... 6 Sunday)."""
+    return sorted({int(c) for c in org.remind_weekdays or "" if c in "0123456"})
+
+
+def join_weekdays(days: list[int]) -> str:
+    return "".join(str(d) for d in sorted(set(days)))
+
+
+def digest_day(org: Organization, today: date) -> bool:
+    return today.weekday() in weekdays(org)
+
+
 def recipients(session: Session, org: Organization) -> list[str]:
     """Admin -> Reminders, or else every owner."""
     return split_addresses(org.remind_to) or owners(session, org.id)
