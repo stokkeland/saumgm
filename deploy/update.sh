@@ -17,7 +17,7 @@
 # Update a running installation to the latest code of the checked-out branch.
 #
 #   sudo /opt/saumgm/deploy/update.sh                          # pull, install, migrate, build, restart
-#   sudo /opt/saumgm/deploy/update.sh --branch release/v2.0    # move to another branch first
+#   sudo /opt/saumgm/deploy/update.sh --branch release/v2.1    # move to another branch first
 #   sudo /opt/saumgm/deploy/update.sh --no-pull                # use the code already there
 #   sudo /opt/saumgm-acme/deploy/update.sh --instance acme     # one of several instances
 #

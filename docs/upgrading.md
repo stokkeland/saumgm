@@ -5,11 +5,14 @@ version needs beyond the usual steps. Read the section of the version you are mo
 you start.
 
 - [How versions are published](#how-versions-are-published)
-- [Upgrading a server](#upgrading-a-server)
+- [Upgrading a server](#upgrading-a-server):
+  [from 2.0 to 2.1](#from-20-to-21-step-by-step),
+  [from 1.0 to 2.0](#from-10-to-20-step-by-step),
+  [from 1.0 straight to 2.1](#from-10-straight-to-21)
 - [Upgrading the development PC](#upgrading-the-development-pc)
 - [Checking the result](#checking-the-result)
 - [Going back](#going-back)
-- [Version notes](#version-notes): [2.1](#21-in-development), [2.0](#20), [1.0](#10)
+- [Version notes](#version-notes): [2.1](#21), [2.0](#20), [1.0](#10)
 
 New installations follow [deploy/ubuntu.md](deploy/ubuntu.md) and need none of this.
 
@@ -17,8 +20,8 @@ New installations follow [deploy/ubuntu.md](deploy/ubuntu.md) and need none of t
 
 | Where | What |
 |---|---|
-| `release/vX.Y` branches (`release/v1.0`, `release/v2.0`) | a released version and its fixes. Servers follow one of these. |
-| tags `vX.Y.Z` (`v1.0.0`, `v2.0.0`, ...) | one exact version |
+| `release/vX.Y` branches (`release/v1.0`, `release/v2.0`, `release/v2.1`) | a released version and its fixes. Servers follow one of these. |
+| tags `vX.Y.Z` (`v1.0.0`, `v2.0.0`, `v2.1.0`, ...) | one exact version |
 | `main` | the next version while it is being built; changes arrive through pull requests |
 
 The running version is in `/api/health` (`"version"`), see [Checking the result](#checking-the-result).
@@ -48,6 +51,45 @@ and it fails if the database schema is not the newest one afterwards.
    sudo /opt/saumgm/deploy/update.sh --branch release/v2.1
    ```
 4. [Check the result](#checking-the-result).
+
+### From 2.0 to 2.1, step by step
+
+Logged in as your admin account, as root (`sudo`). 2.1 needs no new settings and deletes no data.
+
+1. Read the [2.1 notes](#21) below.
+2. Switch and update in one go. The script backs up the database and files, switches the checkout
+   to `release/v2.1`, installs the Python packages, runs the migration, builds the frontend,
+   restarts the API and checks the health:
+   ```sh
+   sudo /opt/saumgm/deploy/update.sh --branch release/v2.1
+   ```
+3. The timer: `saumgm-notify.timer` stays as it is (2.1 changes only comments in the unit files,
+   so there is nothing to copy again). Check it is installed and when it runs next:
+   ```sh
+   systemctl list-timers 'saumgm*' --no-pager
+   ```
+   If it is missing, install it as in step 5 of [From 1.0 to 2.0](#from-10-to-20-step-by-step).
+   If you made the timer itself weekly on 2.0 (`systemctl edit saumgm-notify.timer` with a
+   `Mon` `OnCalendar`), take that back, so the timer checks every morning again and the app
+   decides the days:
+   ```sh
+   sudo systemctl revert saumgm-notify.timer
+   ```
+4. **In the app** (as an owner): Admin → Reminders → "Send the digest on": tick the weekdays the
+   digest should go out (Mon alone makes it weekly) and Save. Until then it goes out every day,
+   as in 2.0.
+5. [Check the result](#checking-the-result): `/api/health` shows `"version":"2.1.0"` and
+   `"schema_current":true`, and
+   `cd /opt/saumgm/backend && sudo -u saumgm .venv/bin/python -m saumgm notify --dry-run`
+   prints `no digest on ...days` on a day you did not tick (add `--any-day` to see the digest).
+
+If anything goes wrong, [go back](#going-back) to `release/v2.0` with the backup from step 2.
+
+### From 1.0 straight to 2.1
+
+Follow [From 1.0 to 2.0](#from-10-to-20-step-by-step) with `release/v2.1` instead of
+`release/v2.0` in step 3, after reading both the [2.0](#20) and [2.1](#21) notes; then do steps 4
+and 5 of [From 2.0 to 2.1](#from-20-to-21-step-by-step) (the digest's weekdays, the checks).
 
 ### From 1.0 to 2.0, step by step
 
@@ -143,8 +185,8 @@ curl -s http://localhost:8000/api/health          # on the development PC
 ```
 
 ```json
-{"status":"ok","version":"2.0.0","database":"ok","database_version":"10.11.13-MariaDB...",
- "schema_revision":"48d37bf42439","schema_current":true}
+{"status":"ok","version":"2.1.0","database":"ok","database_version":"10.11.13-MariaDB...",
+ "schema_revision":"a7c4d2e9b513","schema_current":true}
 ```
 
 - `version`: the code that is running.
@@ -172,18 +214,33 @@ version has run for a few days.
 
 ## Version notes
 
-### 2.1 (in development)
+### 2.1
 
-Being built on `main` (version `2.1.0.dev0`); this list grows with every merged pull request.
+Released as `release/v2.1`, tag `v2.1.0`. From 2.0, follow
+[the steps above](#from-20-to-21-step-by-step); from 1.0, [straight to 2.1](#from-10-straight-to-21).
 
-**New settings (`.env`):** none. **Data removed by migrations:** none.
+**New settings (`.env`):** none. **Data removed by migrations:** none (one migration,
+`a7c4d2e9b513`, adds `organization.remind_weekdays`).
+
+**Timer and other units:** nothing to reinstall. `saumgm-notify.timer` (and
+`saumgm-notify@NAME.timer`) still runs every morning at 07:00; only the comments in the unit
+files changed. If you made the timer weekly by hand on 2.0, undo that with
+`sudo systemctl revert saumgm-notify.timer`.
 
 **Changes:**
 
 - The reminders digest can be sent on chosen weekdays instead of every day: Admin → Reminders
   → "Send the digest on" (Monday alone makes it weekly; no day at all leaves only "Send now").
-  The upgrade keeps every day, as before. The timer still runs every morning and skips the
-  other days, so nothing changes on the server. `notify --any-day` sends on any day.
+  The upgrade keeps every day, as before. The timer still runs every morning and `notify`
+  skips the other days (in the business's time zone), so changing the days needs nothing on
+  the server. `notify --any-day` sends on any day. A run missed on a digest day (server down
+  all day) is not made up the next day; "Send now" covers it.
+- The README explains running the command line on the server (`sudo -u saumgm .venv/bin/python
+  -m saumgm set-password ...`, password resets and the like).
+- Version `2.1.0` (Admin → About and `/api/health`).
+
+**After upgrading, check:** `/api/health` shows `"version":"2.1.0"` and `"schema_current":true`;
+Admin → Reminders shows "Send the digest on" with the days you want ticked.
 
 ### 2.0
 

@@ -77,7 +77,7 @@ sudo timedatectl set-timezone America/New_York       # your time zone; logs and 
 # --- 1. Get the code into /opt/saumgm, owned by you (git is needed first; section 3 has more)
 sudo apt install -y git
 sudo install -d -o "$USER" -g "$USER" /opt/saumgm
-git clone --branch release/v2.0 https://github.com/stokkeland/saumgm.git /opt/saumgm
+git clone --branch release/v2.1 https://github.com/stokkeland/saumgm.git /opt/saumgm
 cd /opt/saumgm
 git log -1 --oneline                                 # shows which version you have
 
@@ -140,7 +140,7 @@ sudo cp /opt/saumgm/deploy/systemd/saumgm-backup.service /opt/saumgm/deploy/syst
 sudo systemctl daemon-reload
 sudo systemctl enable --now saumgm-backup.timer
 
-# --- 11. Daily reminders digest (section 7)
+# --- 11. Reminders digest (section 7); the weekdays it goes out on: Admin → Reminders
 sudo cp /opt/saumgm/deploy/systemd/saumgm-notify.service /opt/saumgm/deploy/systemd/saumgm-notify.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now saumgm-notify.timer
@@ -177,7 +177,7 @@ the options):
 ```sh
 sudo apt update && sudo apt install -y git
 sudo install -d -o "$USER" -g "$USER" /opt/saumgm
-git clone --branch release/v2.0 https://github.com/stokkeland/saumgm.git /opt/saumgm
+git clone --branch release/v2.1 https://github.com/stokkeland/saumgm.git /opt/saumgm
 cd /opt/saumgm
 ```
 
@@ -231,8 +231,8 @@ Put the repository in `/opt/saumgm`. The service user only reads it, so it can b
 own admin account (recommended: git then works without `sudo`, with your own SSH key if you use
 one) or to root.
 
-**Which version.** Clone a release branch: `release/v2.0` follows 2.0 with its fixes, and
-`update.sh` pulls whichever branch is checked out. A tag (`v2.0.0`) is one exact version that
+**Which version.** Clone a release branch: `release/v2.1` follows 2.1 with its fixes, and
+`update.sh` pulls whichever branch is checked out. A tag (`v2.1.0`) is one exact version that
 never moves, and `main` is the next version while it is being built; use neither for a server
 you rely on. To install an older version (say 1.0, to try the upgrade), clone its branch
 (`--branch release/v1.0`) and follow `docs/deploy/ubuntu.md` in that checkout, since each
@@ -246,13 +246,13 @@ it without `sudo`:
   ```sh
   sudo apt install -y git                  # if not installed yet
   sudo install -d -o "$USER" -g "$USER" /opt/saumgm
-  git clone --branch release/v2.0 https://github.com/stokkeland/saumgm.git /opt/saumgm
+  git clone --branch release/v2.1 https://github.com/stokkeland/saumgm.git /opt/saumgm
   cd /opt/saumgm && git log -1 --oneline   # the version you now have
   ```
 - **git over SSH**, with your own key that GitHub knows:
   ```sh
   sudo install -d -o "$USER" -g "$USER" /opt/saumgm
-  git clone --branch release/v2.0 git@github.com:stokkeland/saumgm.git /opt/saumgm
+  git clone --branch release/v2.1 git@github.com:stokkeland/saumgm.git /opt/saumgm
   ```
 
 Everything in `/opt/saumgm` must then belong to you, except `backend/.env` (root:saumgm, step
@@ -265,7 +265,7 @@ sudo chown -R "$USER": /opt/saumgm
 sudo chown root:saumgm /opt/saumgm/backend/.env && sudo chmod 640 /opt/saumgm/backend/.env
 ```
 
-**Owned by root** instead: clone with `sudo git clone --branch release/v2.0 ... /opt/saumgm`,
+**Owned by root** instead: clone with `sudo git clone --branch release/v2.1 ... /opt/saumgm`,
 and put `sudo` in front of every git, `venv`, pip and npm command in this guide. Over SSH, root
 then needs its own key; a read-only deploy key is the safest:
 
@@ -423,7 +423,7 @@ The unit runs two uvicorn workers on `127.0.0.1:8000` as user `saumgm`, restarts
 crashes, and takes the client's real IP from Apache for the audit log. For more traffic, raise
 `--workers` (about one per CPU core).
 
-### The daily reminders digest
+### The reminders digest
 
 `python -m saumgm notify` emails the to-do list (clients to bill, vendors to pay, overdue
 invoices, expiring documents) to the owners, or to the addresses in Admin → Reminders. It sends
