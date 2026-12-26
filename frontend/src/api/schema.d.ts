@@ -5657,6 +5657,8 @@ export interface components {
             reconcile_days: number;
             /** Asset Days */
             asset_days: number;
+            /** Weekdays */
+            weekdays: number[];
             /** Recipients */
             recipients: string[];
             /** Owners */
@@ -5674,6 +5676,8 @@ export interface components {
             reconcile_days?: number | null;
             /** Asset Days */
             asset_days?: number | null;
+            /** Weekdays */
+            weekdays?: number[] | null;
             /** Recipients */
             recipients?: string[] | null;
         };

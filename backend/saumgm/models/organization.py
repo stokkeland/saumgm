@@ -81,6 +81,11 @@ class Organization(IdMixin, TimestampMixin, Base):
     remind_reconcile_days: Mapped[int] = mapped_column(Integer, default=35, server_default="35")
     # Asset warranties and support contracts ending within this many days.
     remind_asset_days: Mapped[int] = mapped_column(Integer, default=30, server_default="30")
+    # Weekdays the timer's `notify` sends the digest on, as digits (0 Monday ... 6 Sunday, like
+    # date.weekday()); empty: never by itself, only "Send now". "0" is weekly on Mondays.
+    remind_weekdays: Mapped[str] = mapped_column(
+        String(7), default="0123456", server_default="0123456"
+    )
 
     addresses: Mapped[list["OrganizationAddress"]] = relationship(
         back_populates="organization", cascade="all, delete-orphan"

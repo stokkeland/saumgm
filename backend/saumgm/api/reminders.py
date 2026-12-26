@@ -42,6 +42,7 @@ def _settings_out(db: DbSession, org: Organization) -> ReminderSettingsOut:
         pay_days=org.remind_pay_days,
         reconcile_days=org.remind_reconcile_days,
         asset_days=org.remind_asset_days,
+        weekdays=service.weekdays(org),
         recipients=service.split_addresses(org.remind_to),
         owners=service.owners(db, org.id),
         app_url=get_settings().app_url,
@@ -72,6 +73,8 @@ def update_reminder_settings(
         org.remind_reconcile_days = body.reconcile_days
     if body.asset_days is not None:
         org.remind_asset_days = body.asset_days
+    if body.weekdays is not None:
+        org.remind_weekdays = service.join_weekdays(body.weekdays)
     if body.recipients is not None:
         addresses = [a.strip() for a in body.recipients if a.strip()]
         bad = service.bad_addresses(addresses)

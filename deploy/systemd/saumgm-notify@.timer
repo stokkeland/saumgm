@@ -13,7 +13,8 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Daily reminders digest of one instance. Install once, then enable per instance:
+# Reminders digest check of one instance, every morning; `notify` sends only on the weekdays
+# set in Admin -> Reminders. Install once, then enable per instance:
 #   sudo cp deploy/systemd/saumgm-notify@.* /etc/systemd/system/ && sudo systemctl daemon-reload
 #   sudo systemctl enable --now saumgm-notify@NAME.timer
 [Unit]

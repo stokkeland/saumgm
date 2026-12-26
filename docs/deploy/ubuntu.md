@@ -427,7 +427,10 @@ crashes, and takes the client's real IP from Apache for the audit log. For more 
 
 `python -m saumgm notify` emails the to-do list (clients to bill, vendors to pay, overdue
 invoices, expiring documents) to the owners, or to the addresses in Admin → Reminders. It sends
-nothing when nothing is due. A timer runs it every morning at 07:00:
+nothing when nothing is due. A timer runs it every morning at 07:00, and it sends only on the
+weekdays ticked in Admin → Reminders → "Send the digest on" (every day until you change it;
+Monday alone makes it weekly; no day at all leaves only "Send now"), so changing the days needs
+nothing on the server. Install the timer once:
 
 ```sh
 sudo cp /opt/saumgm/deploy/systemd/saumgm-notify.service /opt/saumgm/deploy/systemd/saumgm-notify.timer /etc/systemd/system/
@@ -436,15 +439,15 @@ sudo systemctl enable --now saumgm-notify.timer
 systemctl list-timers saumgm-notify.timer --no-pager      # when it runs next
 
 cd /opt/saumgm/backend
-sudo -u saumgm .venv/bin/python -m saumgm notify --dry-run   # print today's digest, send nothing
+sudo -u saumgm .venv/bin/python -m saumgm notify --dry-run --any-day   # print the digest, send nothing
 sudo systemctl start saumgm-notify.service && journalctl -u saumgm-notify -n 5 --no-pager
 ```
 
 It needs email to work (section 4, "Email through Resend") and `APP_URL` for its links. Other
-options: `--always` (send even if nothing is due), `--if-idle 20` (only if nobody has signed in
-for 20 days; add it to `ExecStart` in the unit), `--json` (the list as JSON, for your own
-scripts). Each digest sent is listed in Admin → Email → Sent messages. A cron line works instead
-of the timer: `0 7 * * * cd /opt/saumgm/backend && sudo -u saumgm .venv/bin/python -m saumgm notify`.
+options: `--always` (send even if nothing is due), `--any-day` (also on a day that is not
+ticked), `--if-idle 20` (only if nobody has signed in for 20 days; add it to `ExecStart` in the
+unit), `--json` (the list as JSON, for your own scripts). Each digest sent is listed in Admin →
+Email → Sent messages. A cron line works instead of the timer: `0 7 * * * cd /opt/saumgm/backend && sudo -u saumgm .venv/bin/python -m saumgm notify`.
 
 ## 8. Apache and HTTPS
 

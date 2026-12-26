@@ -19,8 +19,9 @@ python -m saumgm create-organization --name "My Company"
 python -m saumgm create-user --email me@example.com --name "Me" --role owner
 python -m saumgm set-password --email me@example.com
 python -m saumgm load-demo          # a demo business, into an empty database
-python -m saumgm notify             # email the reminders digest if anything is due
-                                    # (--dry-run, --json, --always, --if-idle DAYS)
+python -m saumgm notify             # email the reminders digest if anything is due, on the
+                                    # days set in Admin -> Reminders
+                                    # (--dry-run, --json, --always, --any-day, --if-idle DAYS)
 """
 
 import argparse
@@ -126,6 +127,10 @@ def cmd_notify(db: Session, args: argparse.Namespace) -> None:
     for org in orgs:
         todo = reminders.build(db, org)
         name = org.display_name
+        if not args.any_day and not reminders.digest_day(org, todo.today):
+            day = reminders.WEEKDAY_NAMES[todo.today.weekday()]
+            print(f"{name}: no digest on {day}s (Admin -> Reminders, or --any-day); nothing sent.")
+            continue
         if (
             args.if_idle is not None
             and todo.idle_days is not None
@@ -188,6 +193,9 @@ def main(argv: list[str] | None = None) -> None:
     notify.add_argument("--dry-run", action="store_true", help="print the digest, send nothing")
     notify.add_argument("--json", action="store_true", help="print the to-do list as JSON")
     notify.add_argument("--always", action="store_true", help="send even if nothing is due")
+    notify.add_argument(
+        "--any-day", action="store_true", help="also on days Admin -> Reminders leaves out"
+    )
     notify.add_argument(
         "--if-idle", type=int, metavar="DAYS", help="only if nobody signed in for DAYS days"
     )
